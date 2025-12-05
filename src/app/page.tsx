@@ -1,32 +1,65 @@
 'use client';
 
 import { Suspense } from 'react';
+import { CustomerCard } from '@/components/CustomerCard';
+import { mockCustomers } from '@/data/mock-customers';
 
-// Dynamic component imports with error boundaries
+// Customer Card Demo showcasing all features from spec
 const CustomerCardDemo = () => {
-  try {
-    // Try to import CustomerCard - this will work after Exercise 3
-    const CustomerCard = require('../components/CustomerCard')?.default;
-    const mockCustomers = require('../data/mock-customers')?.mockCustomers;
-    
-    if (CustomerCard && mockCustomers?.[0]) {
-      return (
-        <div className="space-y-4">
-          <p className="text-green-600 text-sm font-medium">✅ CustomerCard implemented!</p>
-          <div className="flex flex-wrap gap-4">
-            <CustomerCard customer={mockCustomers[0]} />
-            <CustomerCard customer={mockCustomers[1]} />
+  // Filter customers by health score categories for comprehensive demo
+  const criticalCustomers = mockCustomers.filter(c => c.healthScore <= 30);
+  const warningCustomers = mockCustomers.filter(c => c.healthScore > 30 && c.healthScore <= 70);
+  const healthyCustomers = mockCustomers.filter(c => c.healthScore > 70);
+
+  return (
+    <div className="space-y-6">
+      <p className="text-green-600 text-sm font-medium">✅ CustomerCard implemented!</p>
+
+      {/* Healthy Customers (Green: 71-100) */}
+      {healthyCustomers.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-green-700 mb-3">Healthy (71-100)</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {healthyCustomers.map(customer => (
+              <CustomerCard key={customer.id} customer={customer} />
+            ))}
           </div>
         </div>
-      );
-    }
-  } catch (error) {
-    // Component doesn't exist yet
-  }
-  
-  return (
-    <div className="text-gray-500 text-sm">
-      After Exercise 3, your CustomerCard components will appear here showing customer information with health scores.
+      )}
+
+      {/* Warning Customers (Yellow: 31-70) */}
+      {warningCustomers.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-yellow-700 mb-3">Warning (31-70)</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {warningCustomers.map(customer => (
+              <CustomerCard key={customer.id} customer={customer} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Critical Customers (Red: 0-30) */}
+      {criticalCustomers.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-red-700 mb-3">Critical (0-30)</h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {criticalCustomers.map(customer => (
+              <CustomerCard key={customer.id} customer={customer} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Feature Summary */}
+      <div className="mt-6 p-4 bg-gray-50 rounded-lg text-xs text-gray-600 space-y-1">
+        <p className="font-semibold text-gray-800 mb-2">Component Features Demonstrated:</p>
+        <p>✓ Health score color coding (Red: 0-30, Yellow: 31-70, Green: 71-100)</p>
+        <p>✓ Single domain display (e.g., Smart Ventures)</p>
+        <p>✓ Multiple domains with count badge (e.g., Global Solutions +2)</p>
+        <p>✓ Responsive grid layout (1 column mobile, 2 tablet, 3 desktop)</p>
+        <p>✓ Clean typography and visual hierarchy</p>
+      </div>
     </div>
   );
 };
@@ -57,12 +90,12 @@ export default function Home() {
       {/* Progress Indicator */}
       <div className="mb-8 bg-white rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-4">Workshop Progress</h2>
-        <div className="space-y-2 text-sm text-gray-600">
-          <p>✅ Setup Complete - Next.js app is running</p>
-          <p className="text-gray-400">⏳ Exercise 3: CustomerCard component (implement to see here)</p>
+        <div className="space-y-2 text-sm">
+          <p className="text-green-600">✅ Setup Complete - Next.js app is running</p>
+          <p className="text-green-600">✅ Exercise 3: CustomerCard component</p>
           <p className="text-gray-400">⏳ Exercise 4: CustomerSelector integration</p>
-          <p className="text-gray-400">⏳ Exercise 5: Domain Health widget</p>
-          <p className="text-gray-400">⏳ Exercise 9: Production-ready features</p>
+          <p className="text-gray-400">⏳ Exercise 5: CustomerHealthMonitoring system</p>
+          <p className="text-gray-400">⏳ Exercise 6: DashboardOrchestrator (production-ready features)</p>
         </div>
       </div>
 
