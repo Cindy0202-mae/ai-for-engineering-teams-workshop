@@ -135,15 +135,14 @@ export default function CustomerCard({
           </svg>
 
           <div className="flex-1 min-w-0">
-            {domainCount === 1 ? (
-              <span className="text-sm text-gray-600 truncate block">
-                {customer.domains![0]}
-              </span>
-            ) : (
-              <span className="text-sm text-gray-600">
-                {domainCount} domains
-              </span>
-            )}
+            <span className="text-sm text-gray-600 truncate block">
+              {customer.domains![0]}
+              {domainCount > 1 && (
+                <span className="ml-1 text-gray-500 font-medium">
+                  +{domainCount - 1}
+                </span>
+              )}
+            </span>
           </div>
         </div>
       )}

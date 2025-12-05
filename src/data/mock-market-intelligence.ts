@@ -1,158 +1,264 @@
 /**
- * Mock market intelligence data for workshop demonstration
- * Provides realistic company news and sentiment data without external API dependencies
+ * Mock Market Intelligence Data Generator
+ *
+ * Provides realistic company news and sentiment data without external API dependencies.
+ * Implements caching mechanism with 10-minute TTL for performance optimization.
  */
 
-export interface MockHeadline {
-  title: string;
-  source: string;
-  publishedAt: string;
-  url?: string;
+// ============================================================================
+// Type Definitions
+// ============================================================================
+
+export interface MarketHeadline {
+  id: string
+  title: string
+  source: string
+  publishedAt: string // ISO 8601 timestamp
+  url?: string
 }
 
-export interface MockMarketData {
-  articleCount: number;
-  headlines: MockHeadline[];
+export interface MarketIntelligenceData {
+  company: string
+  sentiment: 'positive' | 'neutral' | 'negative'
+  sentimentScore: number // 0-100
+  articleCount: number
+  headlines: MarketHeadline[]
+  lastUpdated: string // ISO 8601 timestamp
+  cached: boolean
+}
+
+interface CacheEntry {
+  data: MarketIntelligenceData
+  timestamp: number
+  expiresAt: number
+}
+
+// ============================================================================
+// Custom Error Class
+// ============================================================================
+
+export class MarketIntelligenceError extends Error {
+  constructor(
+    message: string,
+    public statusCode: number,
+    public company?: string
+  ) {
+    super(message)
+    this.name = 'MarketIntelligenceError'
+  }
+}
+
+// ============================================================================
+// Cache Implementation
+// ============================================================================
+
+const cache = new Map<string, CacheEntry>()
+const CACHE_TTL = 10 * 60 * 1000 // 10 minutes in milliseconds
+
+/**
+ * Gets cached data if not expired
+ */
+function getCachedData(company: string): MarketIntelligenceData | null {
+  const entry = cache.get(company.toLowerCase())
+
+  if (!entry) return null
+
+  const now = Date.now()
+  if (now >= entry.expiresAt) {
+    cache.delete(company.toLowerCase())
+    return null
+  }
+
+  return { ...entry.data, cached: true }
 }
 
 /**
- * Generates mock news headlines based on company name
- * @param company - Company name
- * @returns Mock news data with realistic headlines
+ * Sets cache entry with expiration
  */
-export function generateMockMarketData(company: string): MockMarketData {
-  const mockHeadlines: MockHeadline[] = [
-    {
-      title: `${company} Reports Strong Q4 Earnings, Beating Analyst Expectations`,
-      source: 'Financial News Today',
-      publishedAt: new Date(Date.now() - Math.random() * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      title: `${company} Announces New Strategic Partnership to Drive Innovation`,
-      source: 'Tech Business Weekly',
-      publishedAt: new Date(Date.now() - Math.random() * 48 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      title: `Market Analysis: ${company} Stock Shows Positive Momentum`,
-      source: 'Investment Daily',
-      publishedAt: new Date(Date.now() - Math.random() * 72 * 60 * 60 * 1000).toISOString()
-    }
-  ];
-
-  // Add company-specific headlines for better workshop experience
-  const companyLower = company.toLowerCase();
-
-  if (companyLower.includes('tech') || companyLower.includes('apple') || companyLower.includes('google')) {
-    mockHeadlines.push({
-      title: `${company} Unveils Breakthrough Technology That Could Transform the Industry`,
-      source: 'TechCrunch',
-      publishedAt: new Date(Date.now() - Math.random() * 96 * 60 * 60 * 1000).toISOString()
-    });
-  }
-
-  if (companyLower.includes('tesla') || companyLower.includes('auto')) {
-    mockHeadlines.push({
-      title: `${company} Electric Vehicle Sales Surge as Market Demand Grows`,
-      source: 'Auto Industry News',
-      publishedAt: new Date(Date.now() - Math.random() * 120 * 60 * 60 * 1000).toISOString()
-    });
-  }
-
-  if (companyLower.includes('amazon') || companyLower.includes('retail')) {
-    mockHeadlines.push({
-      title: `${company} Expands Global Logistics Network to Improve Delivery Times`,
-      source: 'Retail Today',
-      publishedAt: new Date(Date.now() - Math.random() * 144 * 60 * 60 * 1000).toISOString()
-    });
-  }
-
-  if (companyLower.includes('microsoft') || companyLower.includes('software')) {
-    mockHeadlines.push({
-      title: `${company} Cloud Services Revenue Reaches New Heights This Quarter`,
-      source: 'Enterprise Tech Weekly',
-      publishedAt: new Date(Date.now() - Math.random() * 168 * 60 * 60 * 1000).toISOString()
-    });
-  }
-
-  return {
-    articleCount: mockHeadlines.length,
-    headlines: mockHeadlines.slice(0, 3)
-  };
+function setCacheData(company: string, data: MarketIntelligenceData): void {
+  const now = Date.now()
+  cache.set(company.toLowerCase(), {
+    data: { ...data, cached: false },
+    timestamp: now,
+    expiresAt: now + CACHE_TTL,
+  })
 }
 
+// ============================================================================
+// Sentiment Keywords
+// ============================================================================
+
+const positiveKeywords = [
+  'growth', 'success', 'innovation', 'expansion', 'partnership',
+  'profit', 'breakthrough', 'achievement', 'milestone', 'investment',
+  'launch', 'record', 'strong', 'increase', 'boost', 'win', 'leading',
+  'excellent', 'surge', 'soar', 'beat', 'exceed', 'outperform', 'momentum'
+]
+
+const negativeKeywords = [
+  'decline', 'lawsuit', 'loss', 'controversy', 'layoff',
+  'problem', 'issue', 'crisis', 'failure', 'bankruptcy',
+  'investigation', 'scandal', 'hack', 'breach', 'cut',
+  'drop', 'fall', 'weak', 'concern', 'risk', 'warning', 'delay'
+]
+
+// ============================================================================
+// Data Generation Functions
+// ============================================================================
+
 /**
- * Sentiment analysis keywords for mock sentiment calculation
+ * Generates realistic headline templates
  */
-export const sentimentKeywords = {
-  positive: [
-    'growth', 'profit', 'success', 'innovative', 'breakthrough', 'expansion',
-    'achievement', 'award', 'milestone', 'partnership', 'investment', 'launch',
-    'record', 'strong', 'increase', 'boost', 'win', 'leading', 'excellent',
-    'surge', 'soar', 'beat', 'exceed', 'outperform', 'momentum'
-  ],
-  negative: [
-    'loss', 'decline', 'problem', 'issue', 'crisis', 'failure', 'bankruptcy',
-    'lawsuit', 'investigation', 'scandal', 'hack', 'breach', 'layoff', 'cut',
-    'drop', 'fall', 'weak', 'concern', 'risk', 'warning', 'delay', 'recall',
-    'plunge', 'crash', 'struggle', 'disappointing', 'underperform'
+function getHeadlineTemplates(company: string): Array<{ title: string; sentiment: 'positive' | 'neutral' | 'negative' }> {
+  return [
+    { title: `${company} Reports Strong Q4 Earnings, Beating Analyst Expectations`, sentiment: 'positive' },
+    { title: `${company} Announces Major Partnership to Drive Innovation and Growth`, sentiment: 'positive' },
+    { title: `${company} Launches New Product Line to Expand Market Reach`, sentiment: 'positive' },
+    { title: `${company} Sees Record Revenue Growth in Latest Quarter`, sentiment: 'positive' },
+    { title: `${company} Expands Operations with New Facility Opening`, sentiment: 'positive' },
+    { title: `${company} Receives Industry Award for Excellence`, sentiment: 'positive' },
+    { title: `${company} Stock Surges on Positive Earnings Report`, sentiment: 'positive' },
+    { title: `${company} Announces Strategic Investment in Emerging Technology`, sentiment: 'positive' },
+    { title: `${company} Quarterly Financial Results Meet Expectations`, sentiment: 'neutral' },
+    { title: `${company} Continues Operations Amid Market Uncertainty`, sentiment: 'neutral' },
+    { title: `${company} Maintains Market Position Despite Competition`, sentiment: 'neutral' },
+    { title: `${company} Announces Organizational Restructuring Plans`, sentiment: 'neutral' },
+    { title: `${company} Faces Regulatory Scrutiny Over Business Practices`, sentiment: 'negative' },
+    { title: `${company} Stock Drops Following Disappointing Earnings`, sentiment: 'negative' },
+    { title: `${company} Announces Layoffs Amid Cost-Cutting Measures`, sentiment: 'negative' },
+    { title: `${company} Deals with Supply Chain Disruptions`, sentiment: 'negative' },
   ]
-};
+}
 
 /**
- * Calculates mock sentiment analysis from headlines
- * @param headlines - Array of news headlines
- * @returns Sentiment analysis object
+ * Gets realistic news sources
  */
-export function calculateMockSentiment(headlines: MockHeadline[]): {
-  score: number;
-  label: 'positive' | 'neutral' | 'negative';
-  confidence: number;
+function getNewsSources(): string[] {
+  return ['TechCrunch', 'Bloomberg', 'Reuters', 'Wall Street Journal', 'Forbes']
+}
+
+/**
+ * Generates random publication timestamp within last 30 days
+ */
+function getRandomPublishedAt(): string {
+  const now = Date.now()
+  const thirtyDaysAgo = now - (30 * 24 * 60 * 60 * 1000)
+  const randomTime = thirtyDaysAgo + Math.random() * (now - thirtyDaysAgo)
+  return new Date(randomTime).toISOString()
+}
+
+/**
+ * Generates unique ID for headline
+ */
+function generateHeadlineId(company: string, index: number): string {
+  return `${company.toLowerCase().replace(/\s+/g, '-')}-${index}-${Date.now()}`
+}
+
+/**
+ * Calculates sentiment score from headlines
+ * Formula: (positiveCount - negativeCount) / totalCount * 50 + 50
+ */
+export function calculateMockSentiment(headlines: MarketHeadline[]): {
+  sentiment: 'positive' | 'neutral' | 'negative'
+  sentimentScore: number
 } {
   if (!headlines || headlines.length === 0) {
-    return {
-      score: 0,
-      label: 'neutral',
-      confidence: 0
-    };
+    return { sentiment: 'neutral', sentimentScore: 50 }
   }
 
-  let totalScore = 0;
-  let totalWords = 0;
+  let positiveCount = 0
+  let negativeCount = 0
 
-  headlines.forEach(headline => {
-    const words = headline.title.toLowerCase().split(/\s+/);
-    totalWords += words.length;
+  headlines.forEach((headline) => {
+    const titleLower = headline.title.toLowerCase()
+    const hasPositive = positiveKeywords.some((keyword) => titleLower.includes(keyword))
+    const hasNegative = negativeKeywords.some((keyword) => titleLower.includes(keyword))
 
-    words.forEach(word => {
-      if (sentimentKeywords.positive.some(keyword => word.includes(keyword))) {
-        totalScore += 1;
-      } else if (sentimentKeywords.negative.some(keyword => word.includes(keyword))) {
-        totalScore -= 1;
-      }
-    });
-  });
+    if (hasPositive) positiveCount++
+    if (hasNegative) negativeCount++
+  })
 
-  // Normalize score to -1 to 1 range
-  const normalizedScore = totalWords > 0 ? Math.max(-1, Math.min(1, totalScore / totalWords * 10)) : 0;
+  const totalCount = headlines.length
+  const sentimentScore = Math.round(
+    ((positiveCount - negativeCount) / totalCount) * 50 + 50
+  )
+  const clampedScore = Math.max(0, Math.min(100, sentimentScore))
 
-  // Determine label and confidence
-  let label: 'positive' | 'neutral' | 'negative';
-  let confidence: number;
-
-  if (normalizedScore > 0.1) {
-    label = 'positive';
-    confidence = Math.min(0.9, Math.abs(normalizedScore) * 2);
-  } else if (normalizedScore < -0.1) {
-    label = 'negative';
-    confidence = Math.min(0.9, Math.abs(normalizedScore) * 2);
+  let sentiment: 'positive' | 'neutral' | 'negative'
+  if (clampedScore >= 65) {
+    sentiment = 'positive'
+  } else if (clampedScore >= 35) {
+    sentiment = 'neutral'
   } else {
-    label = 'neutral';
-    confidence = Math.max(0.1, 1 - Math.abs(normalizedScore) * 2);
+    sentiment = 'negative'
   }
 
-  return {
-    score: normalizedScore,
-    label,
-    confidence
-  };
+  return { sentiment, sentimentScore: clampedScore }
+}
+
+/**
+ * Generates mock market intelligence data for a company
+ *
+ * Creates 5-15 realistic headlines with sentiment analysis.
+ * Implements caching with 10-minute TTL.
+ *
+ * @param company - Company name
+ * @returns Market intelligence data with headlines and sentiment
+ */
+export function generateMockMarketData(company: string): MarketIntelligenceData {
+  // Check cache first
+  const cached = getCachedData(company)
+  if (cached) {
+    return cached
+  }
+
+  // Validate company name
+  if (!company || company.trim().length === 0) {
+    throw new MarketIntelligenceError('Company name is required', 400)
+  }
+
+  if (company.length > 100) {
+    throw new MarketIntelligenceError('Company name too long (max 100 characters)', 400, company)
+  }
+
+  // Sanitize company name
+  const sanitized = company.trim().replace(/[^a-zA-Z0-9\s-]/g, '')
+  if (sanitized.length === 0) {
+    throw new MarketIntelligenceError('Invalid company name', 400, company)
+  }
+
+  // Generate 5-15 headlines
+  const headlineCount = 5 + Math.floor(Math.random() * 11) // 5-15
+  const templates = getHeadlineTemplates(sanitized)
+  const sources = getNewsSources()
+
+  // Shuffle and select headlines
+  const shuffled = templates.sort(() => Math.random() - 0.5)
+  const selected = shuffled.slice(0, headlineCount)
+
+  const headlines: MarketHeadline[] = selected.map((template, index) => ({
+    id: generateHeadlineId(sanitized, index),
+    title: template.title,
+    source: sources[Math.floor(Math.random() * sources.length)],
+    publishedAt: getRandomPublishedAt(),
+    url: `https://example.com/article/${index}`,
+  }))
+
+  // Calculate sentiment
+  const { sentiment, sentimentScore } = calculateMockSentiment(headlines)
+
+  const data: MarketIntelligenceData = {
+    company: sanitized,
+    sentiment,
+    sentimentScore,
+    articleCount: headlines.length,
+    headlines: headlines.slice(0, 3), // Return only top 3
+    lastUpdated: new Date().toISOString(),
+    cached: false,
+  }
+
+  // Cache the data
+  setCacheData(sanitized, data)
+
+  return data
 }
